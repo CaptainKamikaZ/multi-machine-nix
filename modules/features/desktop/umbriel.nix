@@ -93,7 +93,7 @@
         "Mod+Q" = "window-close";
         "Mod" = "spawn noctalia msg panel-toggle launcher";
         "Mod+S" = "spawn noctalia msg settings-toggle";
-        "Mod+Escape" = "session-quit";
+        "Mod+Escape" = "spawn noctalia msg panel-toggle session";
         "Mod+Shift+Escape" = { action = "shortcuts-inhibit-toggle"; allow_when_inhibited = true; repeat = false; };
         "Ctrl+Alt+L" = { action = "spawn noctalia msg session lock"; allow_when_inhibited = true; repeat = false; };
         "Alt+Tab" = "spawn noctalia msg window-switcher hold";

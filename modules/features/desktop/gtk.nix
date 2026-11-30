@@ -22,7 +22,7 @@
       extraConfig = {
         gtk-application-prefer-dark-theme = 1;
       };
-      theme = null;
+      theme = config.gtk.theme;
     };
   };
 

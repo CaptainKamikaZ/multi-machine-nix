@@ -1,5 +1,9 @@
 { config, pkgs, ... }:
 {
+  home.sessionVariables = {
+    QT_QPA_PLATFORM = "wayland";
+  };
+
   qt = {
     enable = true;
     platformTheme.name = "qtct";

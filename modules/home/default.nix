@@ -13,7 +13,6 @@
     ./fish.nix
     ./git.nix
     ./packages.nix
-    ./services.nix
     ./tmux.nix
     ./xdg.nix
     ./zathura.nix

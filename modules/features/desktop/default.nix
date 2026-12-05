@@ -11,7 +11,6 @@ in
     ./audio.nix
     ./fonts.nix
     ./luciole.nix
-    #./thunar.nix
   ];
 
   config = lib.mkIf cfg.enable {
@@ -63,6 +62,7 @@ in
         ./kitty.nix
         ./noctalia.nix
         ./qt.nix
+        ./services.nix
         ./umbriel.nix
         ./vscode.nix
       ];

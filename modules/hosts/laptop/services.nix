@@ -12,6 +12,7 @@
   # Laptop-specific
   powerManagement.enable = true;
   services.power-profiles-daemon.enable = true;
+  services.xserver.libinput.touchpad.naturalScrolling = true;
 
   # Other services
   services.tailscale.enable = true;

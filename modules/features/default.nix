@@ -5,6 +5,7 @@
   imports = [
     ./obs.nix
     ./audiotools.nix
+    ./education.nix
     ./gaming.nix
     ./networktools.nix
     ./printing.nix
@@ -17,6 +18,7 @@
   options.features = {
     obs.enable = lib.mkEnableOption "OBS Studio and plugins";
     audiotools.enable = lib.mkEnableOption "Audio tools";
+    education.enable = lib.mkEnableOption "Education tools";
     gaming.enable = lib.mkEnableOption "Gaming applications";
     networktools.enable = lib.mkEnableOption "Enable a comprehensive suite of network diagnostic and analysis tools";
     printing.enable = lib.mkEnableOption "Printing support";

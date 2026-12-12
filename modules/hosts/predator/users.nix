@@ -15,4 +15,9 @@
       ];
     };
   };
+  home-manager.users.kyro = {
+    home.username = "kyro";
+    home.homeDirectory = "/home/kyro";
+    home.stateVersion = "26.05";
+  };
 }

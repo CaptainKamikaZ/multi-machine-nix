@@ -62,7 +62,7 @@
                     useUserPackages = true;
                     backupFileExtension = "backup";
                     overwriteBackup = true;
-                    extraSpecialArgs = { inherit inputs self username; };
+                    extraSpecialArgs = { inherit inputs self username; device = hostName; };
                     
                     users.${username} = { ... }: {
                       _module.args.device = hostName;

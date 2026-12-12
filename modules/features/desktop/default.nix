@@ -54,7 +54,7 @@ in
       + "XDG_DATA_DIRS=${config.services.displayManager.sessionData.desktops}/share "
       + "${config.services.displayManager.noctalia-greeter.package}/bin/noctalia-greeter-session";
 
-    home-manager.users.${username} = {
+    home-manager.sharedModules = {
       imports = [
         ./cava.nix
         ./firefox.nix

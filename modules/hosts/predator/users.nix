@@ -1,5 +1,5 @@
 # additional user configuration
-{ pkgs, ... }:
+{ pkgs, inputs, ... }:
 
 {
   users.users = {
@@ -19,5 +19,9 @@
     home.username = "kyro";
     home.homeDirectory = "/home/kyro";
     home.stateVersion = "26.05";
+
+    imports = [
+      "${inputs.self}/modules/home/default.nix"
+    ];
   };
 }

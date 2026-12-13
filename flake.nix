@@ -66,9 +66,14 @@
                     
                     users.${username} = { ... }: {
                       _module.args.device = hostName;
-                      
+
+                      home.username = "${username}";
+                      home.homeDirectory = "/home/${username}";
+                      home.stateVersion = "25.11";
+
                       imports = [
                         ./modules/home/default.nix
+                        ./modules/home/git.nix
                       ];
                     };
                   };

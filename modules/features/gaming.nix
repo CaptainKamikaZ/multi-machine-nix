@@ -1,10 +1,15 @@
-{ config, pkgs, lib, username, ... }:
+{ config, pkgs, lib, ... }:
 
 {
   config = lib.mkIf config.features.gaming.enable {
-    home-manager.users.${username}.home.packages = with pkgs; [
-      prismlauncher
+    home-manager.sharedModules = [
+      ({ pkgs, ... }: {
+        home.packages = with pkgs; [
+          prismlauncher
+        ];
+      })
     ];
+
     programs.steam = {
       enable = true;
       remotePlay.openFirewall = true;

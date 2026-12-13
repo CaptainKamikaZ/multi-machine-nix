@@ -3,7 +3,7 @@
 {
   services.xserver.enable = true;
 
-  services.desktopManager.plasma6.enable = true;
+  services.desktopManager.plasma6.enable = false;
   systemd.defaultUnit = "graphical.target";
 
   hardware.bluetooth = {

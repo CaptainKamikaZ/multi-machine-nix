@@ -18,7 +18,7 @@
 
       wallpaper = {
         enabled = true;
-        default.path = "~/Nextcloud/Photos/Backgrounds/wallpapers/";
+        #default.path = "~/Nextcloud/Photos/Backgrounds/wallpapers/";
       };
 
       shell = {

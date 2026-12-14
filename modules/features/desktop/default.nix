@@ -54,18 +54,16 @@ in
       + "XDG_DATA_DIRS=${config.services.displayManager.sessionData.desktops}/share "
       + "${config.services.displayManager.noctalia-greeter.package}/bin/noctalia-greeter-session";
 
-    home-manager.users.${username} = {
-      imports = [
-        ./cava.nix
-        ./firefox.nix
-        ./gtk.nix
-        ./kitty.nix
-        ./noctalia.nix
-        ./qt.nix
-        ./services.nix
-        ./umbriel.nix
-        ./vscode.nix
-      ];
-    };
+    home-manager.sharedModules = [
+      ./cava.nix
+      ./firefox.nix
+      ./gtk.nix
+      ./kitty.nix
+      ./noctalia.nix
+      ./qt.nix
+      ./services.nix
+      ./umbriel.nix
+      ./vscode.nix
+    ];
   };
 }

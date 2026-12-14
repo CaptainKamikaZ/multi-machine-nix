@@ -62,13 +62,18 @@
                     useUserPackages = true;
                     backupFileExtension = "backup";
                     overwriteBackup = true;
-                    extraSpecialArgs = { inherit inputs self username; };
+                    extraSpecialArgs = { inherit inputs self username; device = hostName; };
                     
                     users.${username} = { ... }: {
                       _module.args.device = hostName;
-                      
+
+                      home.username = "${username}";
+                      home.homeDirectory = "/home/${username}";
+                      home.stateVersion = "25.11";
+
                       imports = [
                         ./modules/home/default.nix
+                        ./modules/home/git.nix
                       ];
                     };
                   };

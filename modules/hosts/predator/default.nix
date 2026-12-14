@@ -9,6 +9,7 @@
     ./networking.nix
     ./gpu.nix
     ./services.nix
+    ./users.nix
 
     # Shared defaults (flake‑relative)
     "${inputs.self}/modules/shared/system.nix"
@@ -26,6 +27,7 @@
   features.desktop.enable = true;
   features.printing.enable = true;
   features.study.enable = true;
+  features.education.enable = true;
 
   system.stateVersion = "26.05";
 }

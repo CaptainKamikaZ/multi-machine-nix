@@ -2,16 +2,12 @@
 
 {
 
-  home.username = "${username}";
-  home.homeDirectory = "/home/${username}";
-  home.stateVersion = "25.11";
-
   imports = [
     ./bash.nix
     ./btop.nix
     ./fastfetch.nix
     ./fish.nix
-    ./git.nix
+    #./git.nix
     ./packages.nix
     ./tmux.nix
     ./xdg.nix

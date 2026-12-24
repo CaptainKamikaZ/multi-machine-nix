@@ -29,7 +29,6 @@
   features.desktop.enable = true;
   features.obs.enable = true;
   features.printing.enable = true;
-  features.sddm.enable = false;
   features.study.enable = true;
   features.virtualization.enable = true;
 

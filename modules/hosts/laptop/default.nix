@@ -21,7 +21,6 @@
     "${inputs.self}/modules/features/default.nix"
   ];
 
-  features.sddm.enable = false;
   features.study.enable = true;
   features.desktop.enable = true;
   features.printing.enable = true;

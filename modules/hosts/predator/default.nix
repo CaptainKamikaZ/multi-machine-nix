@@ -23,7 +23,6 @@
   ];
 
   features.gaming.enable = true;
-  features.sddm.enable = false;
   features.desktop.enable = true;
   features.printing.enable = true;
   features.study.enable = true;

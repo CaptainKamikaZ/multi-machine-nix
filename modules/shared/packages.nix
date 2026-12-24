@@ -11,6 +11,7 @@
     inetutils
     lshw
     neovim
+    openssl
     pciutils
     tailscale
     tree

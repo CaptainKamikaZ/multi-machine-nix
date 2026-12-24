@@ -1,5 +1,5 @@
 {
-  description = "Justin's NixOS configuration with Noctalia and Umbriel";
+  description = "NixOS configuration with Noctalia and Umbriel";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
@@ -45,10 +45,12 @@
 
         nixosConfigurations =
           let
-            username = "justin";
+            vars = import ./vars.nix;
+            username = vars.username;
+
             mkHost = hostName: path: nixpkgs.lib.nixosSystem {
               system = "x86_64-linux";
-              specialArgs = { inherit inputs self username; };
+              specialArgs = { inherit inputs self username vars; };
               modules = [
                 path
                 inputs.home-manager.nixosModules.home-manager
@@ -62,14 +64,14 @@
                     useUserPackages = true;
                     backupFileExtension = "backup";
                     overwriteBackup = true;
-                    extraSpecialArgs = { inherit inputs self username; device = hostName; };
-                    
+                    extraSpecialArgs = { inherit inputs self username vars; device = hostName; };
+
                     users.${username} = { ... }: {
                       _module.args.device = hostName;
 
-                      home.username = "${username}";
+                      home.username = username;
                       home.homeDirectory = "/home/${username}";
-                      home.stateVersion = "25.11";
+                      home.stateVersion = vars.stateVersion or "25.11";
 
                       imports = [
                         ./modules/home/default.nix
@@ -86,6 +88,7 @@
             desktop   = mkHost "desktop"   ./modules/hosts/desktop;
             thinkpad  = mkHost "thinkpad"  ./modules/hosts/thinkpad;
             predator  = mkHost "predator"  ./modules/hosts/predator;
+            default = mkHost vars.host.hostname ./modules/hosts/default;
           };
       };
     };

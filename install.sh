@@ -40,7 +40,7 @@ EOF
 echo "-> Wrote vars.nix"
 
 # 2. Generate hardware-configuration.nix for the target host
-HOST_DIR="hosts/${HOSTNAME}"
+HOST_DIR="modules/hosts/${HOSTNAME}"
 mkdir -p "${HOST_DIR}"
 
 if [ -d /mnt/etc/nixos ] || mountpoint -q /mnt; then

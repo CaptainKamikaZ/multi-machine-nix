@@ -45,8 +45,12 @@
 
         nixosConfigurations =
           let
-            vars = import ./vars.nix;
+            vars =
+              if builtins.pathExists ./vars.nix
+              then import ./vars.nix
+              else throw "Missing ./vars.nix. Run ./install.sh or copy vars.example.nix to vars.nix and run: git add -f -N vars.nix";
             username = vars.username;
+            customHostName = vars.host.hostname or "default";
 
             mkHost = hostName: path: nixpkgs.lib.nixosSystem {
               system = "x86_64-linux";
@@ -82,13 +86,18 @@
                 }
               ];
             };
+
+            baseHosts = {
+              hp-laptop = mkHost "hp-laptop" ./modules/hosts/laptop;
+              desktop   = mkHost "desktop"   ./modules/hosts/desktop;
+              thinkpad  = mkHost "thinkpad"  ./modules/hosts/thinkpad;
+              predator  = mkHost "predator"  ./modules/hosts/predator;
+              default   = mkHost "default"   ./modules/hosts/default;
+            };
           in
-          {
-            hp-laptop = mkHost "hp-laptop" ./modules/hosts/laptop;
-            desktop   = mkHost "desktop"   ./modules/hosts/desktop;
-            thinkpad  = mkHost "thinkpad"  ./modules/hosts/thinkpad;
-            predator  = mkHost "predator"  ./modules/hosts/predator;
-            default = mkHost vars.host.hostname ./modules/hosts/default;
+          baseHosts
+          // nixpkgs.lib.optionalAttrs (!(baseHosts ? ${customHostName})) {
+            ${customHostName} = mkHost customHostName ./modules/hosts/default;
           };
       };
     };

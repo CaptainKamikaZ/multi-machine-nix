@@ -39,6 +39,17 @@
         "type": "github"
       }
     },
+    "hostVars": {
+      "locked": {
+        "path": "./default-vars",
+        "type": "path"
+      },
+      "original": {
+        "path": "./default-vars",
+        "type": "path"
+      },
+      "parent": []
+    },
     "import-tree": {
       "locked": {
         "lastModified": 1788467110,
@@ -165,6 +176,7 @@
       "inputs": {
         "flake-parts": "flake-parts",
         "home-manager": "home-manager",
+        "hostVars": "hostVars",
         "import-tree": "import-tree",
         "luciole": "luciole",
         "nixpkgs": "nixpkgs",

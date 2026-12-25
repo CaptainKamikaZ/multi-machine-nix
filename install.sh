@@ -36,76 +36,85 @@ run_as_root() {
 
 echo "=== NixOS Flake Initial Setup ==="
 
-# Prompt for user & system settings
-while true; do
-  read -rp "Username [user]: " USERNAME
-  USERNAME=${USERNAME:-user}
-  if [[ -n "${USERNAME}" ]]; then
-    break
-  fi
-  echo "Username cannot be empty."
-done
-
-read -rp "Full Name (for Git) [Nix User]: " FULLNAME
-FULLNAME=${FULLNAME:-Nix User}
-
-read -rp "Email (for Git) [user@example.com]: " EMAIL
-EMAIL=${EMAIL:-user@example.com}
-
-while true; do
-  read -rp "Hostname [nixos]: " HOSTNAME
-  HOSTNAME=${HOSTNAME:-nixos}
-  if [[ -n "${HOSTNAME}" ]]; then
-    break
-  fi
-  echo "Hostname cannot be empty."
-done
-
-read -rp "Timezone [America/Chicago]: " TIMEZONE
-TIMEZONE=${TIMEZONE:-America/Chicago}
-
-read -rp "Locale [en_US.UTF-8]: " LOCALE
-LOCALE=${LOCALE:-en_US.UTF-8}
-
-while true; do
-  read -rp "GPU driver (amd/nvidia/intel) [amd]: " GPU
-  GPU=${GPU:-amd}
-  GPU="${GPU,,}"
-  case "${GPU}" in
-    amd|nvidia|intel)
-      break
-      ;;
-    *)
-      echo "Please enter one of: amd, nvidia, intel."
-      ;;
-  esac
-done
-
-read -rp "NixOS stateVersion (leave blank for 26.05) [26.05]: " STATE_VERSION
-STATE_VERSION=${STATE_VERSION:-26.05}
-
-# Escape values safely for Nix double-quoted strings
-ESC_USERNAME="$(escape_nix_string "${USERNAME}")"
-ESC_FULLNAME="$(escape_nix_string "${FULLNAME}")"
-ESC_EMAIL="$(escape_nix_string "${EMAIL}")"
-ESC_TIMEZONE="$(escape_nix_string "${TIMEZONE}")"
-ESC_LOCALE="$(escape_nix_string "${LOCALE}")"
-ESC_STATE_VERSION="$(escape_nix_string "${STATE_VERSION}")"
-ESC_HOSTNAME="$(escape_nix_string "${HOSTNAME}")"
-ESC_GPU="$(escape_nix_string "${GPU}")"
-
-# 1. Generate vars.nix
-WRITE_VARS=true
-if [ -f vars.nix ]; then
-  read -rp "vars.nix already exists. Overwrite it? (y/N): " OVERWRITE_VARS
-  if [[ ! "${OVERWRITE_VARS}" =~ ^[Yy]$ ]]; then
-    WRITE_VARS=false
-    echo "-> Keeping existing vars.nix"
-  fi
+if is_live_iso; then
+  HOST_VARS_DIR="/mnt/etc/nixos"
+else
+  HOST_VARS_DIR="/etc/nixos"
 fi
 
-if [ "${WRITE_VARS}" = true ]; then
-  cat > vars.nix <<EOF
+# 1. Ensure external hostVars directory exists
+run_as_root mkdir -p "${HOST_VARS_DIR}"
+
+VARS_FILE="${HOST_VARS_DIR}/vars.nix"
+VARS_FLAKE="${HOST_VARS_DIR}/flake.nix"
+HOSTNAME=""
+
+# 2. Seed vars.nix outside the repo if it does not already exist
+if [ -f "${VARS_FILE}" ]; then
+  echo "-> Found existing ${VARS_FILE}; leaving it untouched."
+else
+  run_as_root cp vars.example.nix "${VARS_FILE}"
+  echo "-> Seeded ${VARS_FILE} from vars.example.nix"
+
+  read -rp "Customize ${VARS_FILE} interactively now? (y/N): " CUSTOMIZE
+  if [[ "${CUSTOMIZE}" =~ ^[Yy]$ ]]; then
+    while true; do
+      read -rp "Username [user]: " USERNAME
+      USERNAME=${USERNAME:-user}
+      if [[ -n "${USERNAME}" ]]; then
+        break
+      fi
+      echo "Username cannot be empty."
+    done
+
+    read -rp "Full Name (for Git) [Nix User]: " FULLNAME
+    FULLNAME=${FULLNAME:-Nix User}
+
+    read -rp "Email (for Git) [user@example.com]: " EMAIL
+    EMAIL=${EMAIL:-user@example.com}
+
+    while true; do
+      read -rp "Hostname [nixos]: " HOSTNAME
+      HOSTNAME=${HOSTNAME:-nixos}
+      if [[ -n "${HOSTNAME}" ]]; then
+        break
+      fi
+      echo "Hostname cannot be empty."
+    done
+
+    read -rp "Timezone [America/Chicago]: " TIMEZONE
+    TIMEZONE=${TIMEZONE:-America/Chicago}
+
+    read -rp "Locale [en_US.UTF-8]: " LOCALE
+    LOCALE=${LOCALE:-en_US.UTF-8}
+
+    while true; do
+      read -rp "GPU driver (amd/nvidia/intel) [amd]: " GPU
+      GPU=${GPU:-amd}
+      GPU="${GPU,,}"
+      case "${GPU}" in
+        amd|nvidia|intel)
+          break
+          ;;
+        *)
+          echo "Please enter one of: amd, nvidia, intel."
+          ;;
+      esac
+    done
+
+    read -rp "NixOS stateVersion (leave blank for 26.05) [26.05]: " STATE_VERSION
+    STATE_VERSION=${STATE_VERSION:-26.05}
+
+    ESC_USERNAME="$(escape_nix_string "${USERNAME}")"
+    ESC_FULLNAME="$(escape_nix_string "${FULLNAME}")"
+    ESC_EMAIL="$(escape_nix_string "${EMAIL}")"
+    ESC_TIMEZONE="$(escape_nix_string "${TIMEZONE}")"
+    ESC_LOCALE="$(escape_nix_string "${LOCALE}")"
+    ESC_STATE_VERSION="$(escape_nix_string "${STATE_VERSION}")"
+    ESC_HOSTNAME="$(escape_nix_string "${HOSTNAME}")"
+    ESC_GPU="$(escape_nix_string "${GPU}")"
+
+    run_as_root tee "${VARS_FILE}" >/dev/null <<EOF
 {
   username = "${ESC_USERNAME}";
   fullName = "${ESC_FULLNAME}";
@@ -121,10 +130,32 @@ if [ "${WRITE_VARS}" = true ]; then
   };
 }
 EOF
-  echo "-> Wrote vars.nix"
+    echo "-> Updated ${VARS_FILE}"
+  else
+    echo "   Edit ${VARS_FILE} before rebuilding."
+  fi
 fi
 
-# 2. Map hostname to repository host directory & hardware config path
+# 3. Create minimal external flake.nix if it does not already exist
+if [ -f "${VARS_FLAKE}" ]; then
+  echo "-> Found existing ${VARS_FLAKE}; leaving it untouched."
+else
+  run_as_root tee "${VARS_FLAKE}" >/dev/null <<'EOF'
+{
+  outputs = _: {
+    vars = import ./vars.nix;
+  };
+}
+EOF
+  echo "-> Created ${VARS_FLAKE}"
+fi
+
+# 4. Determine target host directory & hardware config path
+if [ -z "${HOSTNAME}" ]; then
+  read -rp "Hostname / flake target [default]: " HOSTNAME
+  HOSTNAME=${HOSTNAME:-default}
+fi
+
 case "${HOSTNAME}" in
   hp-laptop)
     HOST_DIR="modules/hosts/laptop"
@@ -169,27 +200,23 @@ if [ "${WRITE_HW}" = true ]; then
   fi
 fi
 
-# 3. Intent-to-add generated files so pure flake evaluation can see them
-if command -v git >/dev/null 2>&1 && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  # -f is required for vars.nix because it is listed in .gitignore
-  git add -f -N vars.nix
-  if [ -f "${HW_PATH}" ]; then
-    git add -N "${HW_PATH}"
-  fi
-  echo "-> Registered vars.nix and ${HW_PATH} with git intent-to-add"
-  echo "   (Note: do NOT commit vars.nix; it stays local and gitignored.)"
+# 5. Intent-to-add generated hardware config so pure flake evaluation can see it
+if [ -f "${HW_PATH}" ] && command -v git >/dev/null 2>&1 && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  git add -N "${HW_PATH}"
+  echo "-> Registered ${HW_PATH} with git intent-to-add"
 fi
 
-# 4. Build or install
+# 6. Build or install using external hostVars flake input
+OVERRIDE_ARGS=(--override-input hostVars "path:${HOST_VARS_DIR}")
 if is_live_iso; then
-  INSTALL_CMD=(nixos-install --flake ".#${FLAKE_TARGET}")
+  INSTALL_CMD=(nixos-install --flake ".#${FLAKE_TARGET}" "${OVERRIDE_ARGS[@]}")
   CHECK_BIN="nixos-install"
 else
-  INSTALL_CMD=(nixos-rebuild switch --flake ".#${FLAKE_TARGET}")
+  INSTALL_CMD=(nixos-rebuild switch --flake ".#${FLAKE_TARGET}" "${OVERRIDE_ARGS[@]}")
   CHECK_BIN="nixos-rebuild"
 fi
 
-echo "-> Flake target: .#${FLAKE_TARGET}"
+echo "-> Flake target: .#${FLAKE_TARGET} (hostVars: path:${HOST_VARS_DIR})"
 read -rp "Apply configuration now with '${INSTALL_CMD[*]}'? (y/N): " APPLY
 if [[ "${APPLY}" =~ ^[Yy]$ ]]; then
   if ! command -v "${CHECK_BIN}" >/dev/null 2>&1; then
@@ -204,6 +231,6 @@ if [[ "${APPLY}" =~ ^[Yy]$ ]]; then
 else
   echo "Setup complete."
   echo "Next steps:"
-  echo "  1. Optionally verify evaluation: nix flake check --no-build"
-  echo "  2. Apply configuration:        sudo ${INSTALL_CMD[*]}"
+  echo "  1. Verify evaluation:  nix flake check --no-build ${OVERRIDE_ARGS[*]}"
+  echo "  2. Apply config:       sudo ${INSTALL_CMD[*]}"
 fi

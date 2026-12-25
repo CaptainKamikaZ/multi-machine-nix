@@ -34,9 +34,15 @@
 
     import-tree.url = "github:vic/import-tree";
     flake-parts.url = "github:hercules-ci/flake-parts";
+
+    # Host-specific variables decoupled from this repo.
+    # Defaults to an empty local sub-flake (falling back to ./vars.example.nix)
+    # so fresh clones and `nix flake check` work without /etc/nixos/flake.nix.
+    # Override at rebuild/eval time with: --override-input hostVars path:/etc/nixos
+    hostVars.url = "path:./default-vars";
   };
 
-  outputs = inputs@{ self, nixpkgs, flake-parts, ... }:
+  outputs = inputs@{ self, nixpkgs, flake-parts, hostVars, ... }:
     flake-parts.lib.mkFlake { inherit self inputs; } {
 
       systems = [ "x86_64-linux" ];
@@ -45,10 +51,7 @@
 
         nixosConfigurations =
           let
-            vars =
-              if builtins.pathExists ./vars.nix
-              then import ./vars.nix
-              else throw "Missing ./vars.nix. Run ./install.sh or copy vars.example.nix to vars.nix and run: git add -f -N vars.nix";
+            vars = hostVars.vars or (import ./vars.example.nix);
             username = vars.username;
             customHostName = vars.host.hostname or "default";
 

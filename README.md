@@ -1,6 +1,6 @@
 # CaptainKamikaZ's NixOS Configuration
 
-A modular NixOS configuration built with flakes, `flake-parts`, Home Manager, and a `shared/` + `features/` + `hosts/` architecture. Supports multiple machines plus a portable `default` host configured through a local `vars.nix` file.
+A modular NixOS configuration built with flakes, `flake-parts`, Home Manager, and a `shared/` + `features/` + `hosts/` architecture. Host-specific variables (`vars.nix`) live outside this Git repository in `/etc/nixos` and are passed in via a local `hostVars` flake input.
 
 ---
 
@@ -10,8 +10,8 @@ A modular NixOS configuration built with flakes, `flake-parts`, Home Manager, an
 - Optional feature modules toggled per host
 - Clean separation between system-level and user-level configuration
 - Declarative desktop environments (Umbriel + Noctalia)
-- Easy onboarding for new users via `vars.nix` and `install.sh`
-- Reproducible builds using flakes
+- Machine-specific variables kept out of Git via `--override-input hostVars path:/etc/nixos`
+- Reproducible builds using pure flakes
 
 ---
 
@@ -21,12 +21,14 @@ A modular NixOS configuration built with flakes, `flake-parts`, Home Manager, an
 .
 ├── flake.nix
 ├── flake.lock
-├── vars.example.nix          # Template for local user/host variables (tracked)
+├── default-vars/
+│   └── flake.nix             # Empty fallback input so checks/clones work without /etc/nixos
+├── vars.example.nix          # Template for /etc/nixos/vars.nix (tracked)
 ├── install.sh                # Interactive setup script
 ├── dotfiles/
 └── modules/
     ├── hosts/
-    │   ├── default/          # Generic host target driven by vars.nix
+    │   ├── default/          # Generic host target driven by hostVars.vars
     │   ├── desktop/
     │   ├── laptop/           # Flake target: hp-laptop
     │   ├── predator/
@@ -34,6 +36,14 @@ A modular NixOS configuration built with flakes, `flake-parts`, Home Manager, an
     ├── shared/               # Always-on system modules
     ├── features/             # Optional feature modules
     └── home/                 # Home Manager modules
+```
+
+External per-machine files (outside this repo):
+
+```text
+/etc/nixos/
+├── flake.nix                 # Exposes `{ vars = import ./vars.nix; }`
+└── vars.nix                  # Machine-specific user, Git, locale, GPU & monitor settings
 ```
 
 ---
@@ -51,19 +61,28 @@ cd multi-machine-nix
 ```
 
 The script will:
-1. Prompt for your username, Git name/email, hostname, timezone, locale, GPU driver (`amd`/`nvidia`/`intel`), and `stateVersion`.
-2. Write a local, gitignored `vars.nix`.
-3. Generate `modules/hosts/default/hardware-configuration.nix` (or `hardware.nix` for an existing named host).
-4. Run `git add -f -N vars.nix` and `git add -N <hardware-config>` so pure flake evaluation can see them without staging their contents.
-5. Optionally run `nixos-install --flake .#<target>` (Live ISO) or `nixos-rebuild switch --flake .#<target>` (existing system).
+1. Ensure `/etc/nixos` exists (or `/mnt/etc/nixos` on a Live ISO).
+2. Seed `/etc/nixos/vars.nix` from `vars.example.nix` if it doesn't already exist (never overwriting an existing file), and optionally let you customize it interactively.
+3. Create `/etc/nixos/flake.nix` if it doesn't already exist.
+4. Generate `modules/hosts/default/hardware-configuration.nix` (or `hardware.nix` for an existing named host) and register it with `git add -N`.
+5. Optionally run `nixos-rebuild switch --flake .#<target> --override-input hostVars path:/etc/nixos` (or `nixos-install` on a Live ISO).
 
-### Option B: Manual Setup (`vars.example.nix`)
+### Option B: Manual Setup
 
-1. Copy the template and edit your values:
+1. Create `/etc/nixos/vars.nix` and `/etc/nixos/flake.nix`:
 
    ```bash
-   cp vars.example.nix vars.nix
-   $EDITOR vars.nix
+   sudo mkdir -p /etc/nixos
+   sudo cp vars.example.nix /etc/nixos/vars.nix
+   sudo $EDITOR /etc/nixos/vars.nix
+
+   sudo tee /etc/nixos/flake.nix >/dev/null <<'EOF'
+   {
+     outputs = _: {
+       vars = import ./vars.nix;
+     };
+   }
+   EOF
    ```
 
 2. Generate your hardware configuration for the generic `default` host:
@@ -74,25 +93,23 @@ The script will:
 
    # Or from a Live ISO with target root mounted at /mnt
    nixos-generate-config --root /mnt --show-hardware-config > modules/hosts/default/hardware-configuration.nix
-   ```
 
-3. Expose the local files to pure flake evaluation (without committing `vars.nix`):
-
-   ```bash
-   git add -f -N vars.nix
    git add -N modules/hosts/default/hardware-configuration.nix
    ```
 
-4. Check and apply:
+3. Verify and apply:
 
    ```bash
-   nix flake check --no-build
-   sudo nixos-rebuild switch --flake .#default
+   nix flake check --no-build --override-input hostVars path:/etc/nixos
+   nixos-rebuild dry-build --flake .#default --override-input hostVars path:/etc/nixos
+   sudo nixos-rebuild switch --flake .#default --override-input hostVars path:/etc/nixos
    ```
 
-> **Note:** `flake.nix` exposes both `.#default` and `.#<vars.host.hostname>` (when it does not collide with an existing host name), so you don't need to edit `flake.nix` for a new machine.
+> **Note:** On existing hosts, the `nrs` fish shell alias already includes `--override-input hostVars path:/etc/nixos`.
 
-> **Important:** `vars.nix` is listed in `.gitignore`. Keep it local and do not commit it after running `git add -f -N vars.nix`.
+> **Note:** `flake.nix` exposes both `.#default` and `.#<host.hostname>` (when it does not collide with an existing host name), so you don't need to edit `flake.nix` for a new machine.
+
+> **Security tip:** Because `path:/etc/nixos` copies the whole `/etc/nixos` directory into the world-readable `/nix/store`, avoid storing plaintext secret files (such as credentials or keys) in `/etc/nixos`.
 
 ---
 
@@ -119,5 +136,5 @@ For a permanent multi-machine host alongside `desktop`, `hp-laptop`, `thinkpad`,
 4. Rebuild with:
 
    ```bash
-   sudo nixos-rebuild switch --flake .#<name>
+   sudo nixos-rebuild switch --flake .#<name> --override-input hostVars path:/etc/nixos
    ```

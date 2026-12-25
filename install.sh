@@ -23,6 +23,37 @@ is_live_iso() {
   return 1
 }
 
+detect_boot_mode() {
+  if [ -d /sys/firmware/efi/efivars ] || [ -d /sys/firmware/efi ]; then
+    printf '%s' "uefi"
+  else
+    printf '%s' "bios"
+  fi
+}
+
+detect_grub_device() {
+  local root_path="/"
+  if is_live_iso; then
+    root_path="/mnt"
+  fi
+
+  local root_src=""
+  if command -v findmnt >/dev/null 2>&1; then
+    root_src="$(findmnt -no SOURCE "${root_path}" 2>/dev/null || true)"
+  fi
+
+  if [ -n "${root_src}" ] && command -v lsblk >/dev/null 2>&1; then
+    local pkname=""
+    pkname="$(lsblk -no PKNAME "${root_src}" 2>/dev/null | head -n 1 || true)"
+    if [ -n "${pkname}" ]; then
+      printf '/dev/%s' "${pkname}"
+      return 0
+    fi
+  fi
+
+  printf '%s' "/dev/sda"
+}
+
 run_as_root() {
   if [ "${EUID}" -eq 0 ]; then
     "$@"
@@ -105,6 +136,32 @@ else
     read -rp "NixOS stateVersion (leave blank for 26.05) [26.05]: " STATE_VERSION
     STATE_VERSION=${STATE_VERSION:-26.05}
 
+    DETECTED_BOOT_MODE="$(detect_boot_mode)"
+    while true; do
+      read -rp "Boot mode (uefi/bios) [${DETECTED_BOOT_MODE}]: " BOOT_MODE
+      BOOT_MODE=${BOOT_MODE:-${DETECTED_BOOT_MODE}}
+      BOOT_MODE="${BOOT_MODE,,}"
+      case "${BOOT_MODE}" in
+        uefi|bios)
+          break
+          ;;
+        *)
+          echo "Please enter one of: uefi, bios."
+          ;;
+      esac
+    done
+
+    EFI_MOUNT="/boot"
+    GRUB_DEVICE="/dev/sda"
+    if [ "${BOOT_MODE}" = "uefi" ]; then
+      read -rp "EFI system mount point [/boot]: " EFI_MOUNT
+      EFI_MOUNT=${EFI_MOUNT:-/boot}
+    else
+      DETECTED_GRUB_DEVICE="$(detect_grub_device)"
+      read -rp "GRUB install disk [${DETECTED_GRUB_DEVICE}]: " GRUB_DEVICE
+      GRUB_DEVICE=${GRUB_DEVICE:-${DETECTED_GRUB_DEVICE}}
+    fi
+
     ESC_USERNAME="$(escape_nix_string "${USERNAME}")"
     ESC_FULLNAME="$(escape_nix_string "${FULLNAME}")"
     ESC_EMAIL="$(escape_nix_string "${EMAIL}")"
@@ -113,6 +170,27 @@ else
     ESC_STATE_VERSION="$(escape_nix_string "${STATE_VERSION}")"
     ESC_HOSTNAME="$(escape_nix_string "${HOSTNAME}")"
     ESC_GPU="$(escape_nix_string "${GPU}")"
+    ESC_BOOT_MODE="$(escape_nix_string "${BOOT_MODE}")"
+
+    if [ "${BOOT_MODE}" = "uefi" ]; then
+      ESC_EFI_MOUNT="$(escape_nix_string "${EFI_MOUNT}")"
+      BOOT_BLOCK=$(cat <<BOOTEOF
+    boot = {
+      mode = "${ESC_BOOT_MODE}";
+      efiSysMountPoint = "${ESC_EFI_MOUNT}";
+    };
+BOOTEOF
+)
+    else
+      ESC_GRUB_DEVICE="$(escape_nix_string "${GRUB_DEVICE}")"
+      BOOT_BLOCK=$(cat <<BOOTEOF
+    boot = {
+      mode = "${ESC_BOOT_MODE}";
+      grubDevice = "${ESC_GRUB_DEVICE}";
+    };
+BOOTEOF
+)
+    fi
 
     run_as_root tee "${VARS_FILE}" >/dev/null <<EOF
 {
@@ -126,6 +204,7 @@ else
   host = {
     hostname = "${ESC_HOSTNAME}";
     gpu = "${ESC_GPU}";
+${BOOT_BLOCK}
     monitors = [];
   };
 }

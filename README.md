@@ -122,6 +122,7 @@ See [vars.example.nix](vars.example.nix):
 - `stateVersion` — NixOS & Home Manager `stateVersion` for fresh installs (existing hosts keep their own pinned `system.stateVersion`)
 - `host.hostname` — hostname for the `default` host target
 - `host.gpu` — `"amd"`, `"nvidia"`, or `"intel"`
+- `host.boot` — optional bootloader settings for the `default` host target (`mode = "uefi" | "bios"`, `efiSysMountPoint = "/boot"`, `grubDevice = "/dev/sda"`); defaults to UEFI `systemd-boot` if omitted
 - `host.monitors` — optional list of Umbriel monitor configs (`name`, `mode`, `scale`, `transform`, `position`); leave `[]` to auto-detect
 
 ---

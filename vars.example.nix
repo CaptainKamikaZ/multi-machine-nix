@@ -11,6 +11,14 @@
     hostname = "nix-desktop";
     gpu = "amd"; # "amd" | "nvidia" | "intel"
 
+    # Bootloader settings for the generic `default` host target.
+    # mode = "uefi" (systemd-boot) | "bios" (legacy GRUB)
+    boot = {
+      mode = "uefi";
+      efiSysMountPoint = "/boot"; # Used when mode = "uefi"
+      # grubDevice = "/dev/sda"; # Used when mode = "bios"
+    };
+
     # Optional Umbriel monitor layout; leave [] to auto-detect.
     # Example:
     # monitors = [

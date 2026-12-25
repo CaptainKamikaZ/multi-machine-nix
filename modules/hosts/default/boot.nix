@@ -1,18 +1,50 @@
+{ lib, vars, ... }:
+
+let
+  bootCfg = vars.host.boot or {};
+  mode = lib.toLower (bootCfg.mode or "uefi");
+  efiSysMountPoint = bootCfg.efiSysMountPoint or "/boot";
+  grubDevice = bootCfg.grubDevice or "/dev/sda";
+in
 {
-  # Default to systemd-boot for UEFI systems.
-  # For legacy BIOS or GRUB setups, disable systemd-boot and enable GRUB instead.
-  boot.loader.systemd-boot.enable = true;
+  assertions = [
+    {
+      assertion = builtins.elem mode [ "uefi" "bios" ];
+      message = "Invalid vars.host.boot.mode '${mode}'. Expected \"uefi\" or \"bios\".";
+    }
+  ];
 
-  boot.loader.efi = {
-    canTouchEfiVariables = true;
-    efiSysMountPoint = "/boot";
-  };
+  boot.loader = lib.mkMerge [
+    {
+      grub = {
+        configurationLimit = 10;
+        useOSProber = true;
+      };
+    }
 
-  boot.loader.grub = {
-    enable = false;
-    efiSupport = true;
-    device = "nodev";
-    configurationLimit = 10;
-    useOSProber = true;
-  };
+    (lib.mkIf (mode == "uefi") {
+      systemd-boot.enable = true;
+
+      efi = {
+        canTouchEfiVariables = true;
+        inherit efiSysMountPoint;
+      };
+
+      grub = {
+        enable = false;
+        efiSupport = true;
+        device = "nodev";
+      };
+    })
+
+    (lib.mkIf (mode == "bios") {
+      systemd-boot.enable = false;
+
+      grub = {
+        enable = true;
+        efiSupport = false;
+        device = grubDevice;
+      };
+    })
+  ];
 }

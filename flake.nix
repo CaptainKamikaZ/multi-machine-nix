@@ -36,8 +36,8 @@
     flake-parts.url = "github:hercules-ci/flake-parts";
 
     # Host-specific variables decoupled from this repo.
-    # Defaults to an empty local sub-flake (falling back to ./vars.example.nix)
-    # so fresh clones and `nix flake check` work without /etc/nixos/flake.nix.
+    # Defaults to an empty local sub-flake so the input exists in flake.lock,
+    # but nixosConfigurations throws if `hostVars.vars` is missing.
     # Override at rebuild/eval time with: --override-input hostVars path:/etc/nixos
     hostVars.url = "path:./default-vars";
   };
@@ -51,7 +51,12 @@
 
         nixosConfigurations =
           let
-            vars = hostVars.vars or (import ./vars.example.nix);
+            vars =
+              if hostVars ? vars then
+                hostVars.vars
+              else
+                throw "hostVars input does not expose `vars`; pass --override-input hostVars path:/etc/nixos";
+
             username = vars.username;
             customHostName = vars.host.hostname or "default";
 

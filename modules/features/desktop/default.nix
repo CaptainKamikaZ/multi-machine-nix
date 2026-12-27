@@ -14,6 +14,8 @@ in
   ];
 
   config = lib.mkIf cfg.enable {
+    # Enable dynamic linker shim for prebuild VS Code extension binaries
+    programs.nix-ld.enable = true;
     # System-level compositor enablement
     programs.umbriel.enable = true;
     xdg.portal = {

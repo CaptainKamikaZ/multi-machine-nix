@@ -1,6 +1,23 @@
 # modules/features/desktop/umbriel.nix
-{ config, lib, pkgs, inputs, device, ... }:
+{ config, lib, pkgs, inputs, device, vars, ... }:
 
+let
+  monitors = vars.host.monitors or [];
+  useVarsMonitors =
+    (monitors != [])
+    && (device == "default" || device == (vars.host.hostname or ""));
+
+  varsOutputs = builtins.listToAttrs (map (m: {
+    inherit (m) name;
+    value =
+      {
+        scale = m.scale or 1.0;
+        transform = m.transform or "normal";
+        position = m.position or [ 0 0 ];
+      }
+      // lib.optionalAttrs (m ? mode) { inherit (m) mode; };
+  }) monitors);
+in
 {
   imports = [ inputs.umbriel.homeModules.default ];
 
@@ -19,26 +36,7 @@
           follows_mouse_max_scroll = 0.5;
         };
       };  
-      output = if device == "desktop" then {
-        "DP-1" = {
-          mode = "1600x900@59.978";
-          scale = 1.0;
-          transform = "270";
-          position = [ 1920 700 ];
-        };
-        "DP-2" = {
-          mode = "1920x1080@60.000";
-          scale = 1.0;
-          transform = "normal";
-          position = [ 0 1080 ];
-        };
-        "DP-3" = {
-          mode = "1920x1080@60.000";
-          scale = 1.0;
-          transform = "normal";
-          position = [ 0 0 ];
-        };
-      } else {};
+      output = if useVarsMonitors then varsOutputs else {};
 
       appearance = {
         prefer_no_csd = true;

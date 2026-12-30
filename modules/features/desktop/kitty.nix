@@ -34,4 +34,6 @@
     include themes/noctalia.conf
   '';
   };
+
+  programs.bash.shellAliases.ssh = "kitty +kitten ssh";
 }

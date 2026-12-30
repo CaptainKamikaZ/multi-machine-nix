@@ -14,7 +14,7 @@
       lla = "lsd -la";
       vim = "nvim";
       vi = "nvim";
-      nrs = "sudo nixos-rebuild switch --flake .#${device}";
+      nrs = "sudo nixos-rebuild switch --flake .#${device} --override-input hostVars path:/etc/nixos";
     };
 
     interactiveShellInit = ''

@@ -2,12 +2,9 @@
 
 {
   environment.systemPackages = with pkgs; [
-    alsa-utils
     cifs-utils
-    ffmpeg-full
     gh
     git
-    gvfs
     inetutils
     lshw
     neovim
@@ -15,10 +12,8 @@
     pciutils
     tailscale
     tree
-    v4l-utils
     vim
     wget
-    polkit
   ];
   programs.fish.enable = true;
 }

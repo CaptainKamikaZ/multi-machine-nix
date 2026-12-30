@@ -24,6 +24,7 @@
 
   features.gaming.enable = true;
   features.desktop.enable = true;
+  features.desktopApps.enable = true;
   features.printing.enable = true;
   features.study.enable = true;
   features.education.enable = true;

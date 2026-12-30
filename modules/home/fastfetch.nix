@@ -1,8 +1,6 @@
 { config, pkgs, ... }:
 
 {
-  home.packages = [ pkgs.imagemagick ];
-
   programs.fastfetch = {
     enable = true;
 

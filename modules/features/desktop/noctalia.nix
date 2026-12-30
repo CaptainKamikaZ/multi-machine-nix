@@ -26,4 +26,6 @@
       };
     };
   };
-}   
+
+  programs.btop.settings.color_theme = "noctalia";
+}

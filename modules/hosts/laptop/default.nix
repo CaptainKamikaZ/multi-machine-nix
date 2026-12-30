@@ -23,6 +23,7 @@
 
   features.study.enable = true;
   features.desktop.enable = true;
+  features.desktopApps.enable = true;
   features.printing.enable = true;
 
   system.stateVersion = "25.11";

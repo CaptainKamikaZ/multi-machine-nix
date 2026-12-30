@@ -3,27 +3,8 @@
 {
   home.packages = with pkgs; [
     # CLI tools
-    fastfetch
     htop
     lsd
     lm_sensors
-
-    # GUI apps
-    audacity
-    brave
-    filezilla
-    gimp
-    libreoffice
-    nextcloud-client
-    obsidian
-    thunderbird
-    vesktop
-    vlc
-    xwayland-satellite
-
-    # KDE packages
-    kdePackages.kate
-    kdePackages.kdenlive
-
   ];
 }

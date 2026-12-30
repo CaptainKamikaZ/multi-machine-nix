@@ -1,5 +1,5 @@
 {
-  description = "Justin's NixOS configuration with Noctalia and Umbriel";
+  description = "NixOS configuration with Noctalia and Umbriel";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
@@ -34,9 +34,15 @@
 
     import-tree.url = "github:vic/import-tree";
     flake-parts.url = "github:hercules-ci/flake-parts";
+
+    # Host-specific variables decoupled from this repo.
+    # Defaults to an empty local sub-flake so the input exists in flake.lock,
+    # but nixosConfigurations throws if `hostVars.vars` is missing.
+    # Override at rebuild/eval time with: --override-input hostVars path:/etc/nixos
+    hostVars.url = "path:./default-vars";
   };
 
-  outputs = inputs@{ self, nixpkgs, flake-parts, ... }:
+  outputs = inputs@{ self, nixpkgs, flake-parts, hostVars, ... }:
     flake-parts.lib.mkFlake { inherit self inputs; } {
 
       systems = [ "x86_64-linux" ];
@@ -45,10 +51,18 @@
 
         nixosConfigurations =
           let
-            username = "justin";
+            vars =
+              if hostVars ? vars then
+                hostVars.vars
+              else
+                throw "hostVars input does not expose `vars`; pass --override-input hostVars path:/etc/nixos";
+
+            username = vars.username;
+            customHostName = vars.host.hostname or "default";
+
             mkHost = hostName: path: nixpkgs.lib.nixosSystem {
               system = "x86_64-linux";
-              specialArgs = { inherit inputs self username; };
+              specialArgs = { inherit inputs self username vars; };
               modules = [
                 path
                 inputs.home-manager.nixosModules.home-manager
@@ -62,14 +76,14 @@
                     useUserPackages = true;
                     backupFileExtension = "backup";
                     overwriteBackup = true;
-                    extraSpecialArgs = { inherit inputs self username; device = hostName; };
-                    
+                    extraSpecialArgs = { inherit inputs self username vars; device = hostName; };
+
                     users.${username} = { ... }: {
                       _module.args.device = hostName;
 
-                      home.username = "${username}";
+                      home.username = username;
                       home.homeDirectory = "/home/${username}";
-                      home.stateVersion = "25.11";
+                      home.stateVersion = vars.stateVersion or "25.11";
 
                       imports = [
                         ./modules/home/default.nix
@@ -80,12 +94,18 @@
                 }
               ];
             };
+
+            baseHosts = {
+              hp-laptop = mkHost "hp-laptop" ./modules/hosts/laptop;
+              desktop   = mkHost "desktop"   ./modules/hosts/desktop;
+              thinkpad  = mkHost "thinkpad"  ./modules/hosts/thinkpad;
+              predator  = mkHost "predator"  ./modules/hosts/predator;
+              default   = mkHost "default"   ./modules/hosts/default;
+            };
           in
-          {
-            hp-laptop = mkHost "hp-laptop" ./modules/hosts/laptop;
-            desktop   = mkHost "desktop"   ./modules/hosts/desktop;
-            thinkpad  = mkHost "thinkpad"  ./modules/hosts/thinkpad;
-            predator  = mkHost "predator"  ./modules/hosts/predator;
+          baseHosts
+          // nixpkgs.lib.optionalAttrs (!(baseHosts ? ${customHostName})) {
+            ${customHostName} = mkHost customHostName ./modules/hosts/default;
           };
       };
     };

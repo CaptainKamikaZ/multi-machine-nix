@@ -1,9 +1,11 @@
+{ vars, ... }:
+
 {
   programs.git = {
     enable = true;
     settings.user = {
-      name = "Justin Gabrielson";
-      email = "justingabrielson@hotmail.com";
+      name = vars.fullName;
+      email = vars.email;
     };
   };
 }

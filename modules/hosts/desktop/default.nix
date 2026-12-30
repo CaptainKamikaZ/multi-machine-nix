@@ -27,9 +27,9 @@
   features.audiotools.enable = true;
   features.gaming.enable = true;
   features.desktop.enable = true;
+  features.desktopApps.enable = true;
   features.obs.enable = true;
   features.printing.enable = true;
-  features.sddm.enable = false;
   features.study.enable = true;
   features.virtualization.enable = true;
 

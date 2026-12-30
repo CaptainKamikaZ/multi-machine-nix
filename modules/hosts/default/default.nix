@@ -21,7 +21,6 @@
 
   # Sensible baseline features for new installations
   features.desktop.enable = true;
-  features.sddm.enable = false;
   features.printing.enable = true;
 
   system.stateVersion = vars.stateVersion or "26.05";

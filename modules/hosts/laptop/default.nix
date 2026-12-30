@@ -21,9 +21,9 @@
     "${inputs.self}/modules/features/default.nix"
   ];
 
-  features.sddm.enable = false;
   features.study.enable = true;
   features.desktop.enable = true;
+  features.desktopApps.enable = true;
   features.printing.enable = true;
 
   system.stateVersion = "25.11";

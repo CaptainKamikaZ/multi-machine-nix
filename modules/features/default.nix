@@ -10,7 +10,7 @@
     ./networktools.nix
     ./printing.nix
     ./desktop/default.nix
-    ./sddm.nix
+    ./desktopApps/default.nix
     ./study.nix
     ./virtualization.nix
   ];
@@ -23,7 +23,7 @@
     networktools.enable = lib.mkEnableOption "Enable a comprehensive suite of network diagnostic and analysis tools";
     printing.enable = lib.mkEnableOption "Printing support";
     desktop.enable = lib.mkEnableOption "Noctalia Greeter, Noctalia, and Umbriel";
-    sddm.enable = lib.mkEnableOption "SDDM display manager";
+    desktopApps.enable = lib.mkEnableOption "Heavy desktop GUI applications (VS Code, LibreOffice, GIMP, etc.)";
     study.enable = lib.mkEnableOption "Study tools";
     virtualization.enable = lib.mkEnableOption "Virtualization tools";
   };

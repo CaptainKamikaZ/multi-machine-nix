@@ -11,8 +11,6 @@
     # additional host users (e.g. predator's kyro) do not inherit vars identity.
     ./packages.nix
     ./tmux.nix
-    ./xdg.nix
-    ./zathura.nix
   ];
 
 }

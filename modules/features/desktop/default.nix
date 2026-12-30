@@ -14,8 +14,6 @@ in
   ];
 
   config = lib.mkIf cfg.enable {
-    # Enable dynamic linker shim for prebuild VS Code extension binaries
-    programs.nix-ld.enable = true;
     # System-level compositor enablement
     programs.umbriel.enable = true;
     xdg.portal = {
@@ -56,6 +54,16 @@ in
       + "XDG_DATA_DIRS=${config.services.displayManager.sessionData.desktops}/share "
       + "${config.services.displayManager.noctalia-greeter.package}/bin/noctalia-greeter-session";
 
+    # Desktop system packages
+    environment.systemPackages = with pkgs; [
+      alsa-utils
+      ffmpeg-full
+      gvfs
+      polkit
+      v4l-utils
+      xwayland-satellite
+    ];
+
     home-manager.sharedModules = [
       ./cava.nix
       ./firefox.nix
@@ -65,7 +73,7 @@ in
       ./qt.nix
       ./services.nix
       ./umbriel.nix
-      ./vscode.nix
+      ./xdg.nix
     ];
   };
 }
